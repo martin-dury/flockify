@@ -1,0 +1,1414 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flockify</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2303a9f4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l2.5 2.5M9.5 2.5h5M12 2.5V5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#03a9f4; --blue-d:#0288d1; --blue-l:#e1f5fe;
+  --bg:#f2f6f8; --line:#c6d2d9; --line-l:#e4eaee; --head:#e4eaee;
+  --text:#333; --muted:#999; --danger:#f44336;
+  --shadow:0 1px 3px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{font-family:Roboto,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+button{font:inherit;cursor:pointer}
+input{font:inherit;color:inherit}
+.icon-svg svg{display:block}
+
+/* ---------- auth / setup ---------- */
+.center-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{background:#fff;box-shadow:var(--shadow);width:100%;max-width:380px;padding:32px}
+.auth-card h1{margin:0 0 6px;font-size:22px;font-weight:500;display:flex;align-items:center;gap:10px;color:var(--blue)}
+.auth-card p{color:#666;margin:0 0 20px;line-height:1.5}
+.field{display:block;margin-bottom:14px;color:#666;font-size:13px}
+.field input{display:block;width:100%;margin-top:6px;height:40px;border:1px solid var(--line);border-radius:2px;padding:0 12px;font-size:15px}
+.field input:focus{outline:none;border-color:var(--blue)}
+.auth-actions{display:flex;gap:10px;align-items:center;margin-top:6px}
+.auth-msg{margin-top:14px;font-size:13px;color:var(--danger);min-height:18px}
+.auth-msg.ok{color:#388e3c}
+.link{background:none;border:0;color:var(--blue);padding:0;font-size:13px}
+
+/* ---------- buttons ---------- */
+.btn-primary{background:var(--blue);color:#fff;border:0;height:40px;padding:0 28px;font-size:15px;text-transform:uppercase;border-radius:2px;font-weight:500;letter-spacing:.02em}
+.btn-primary:hover{background:var(--blue-d)}
+.btn-primary.stop{background:var(--danger)}
+.btn-primary.stop:hover{background:#d32f2f}
+.btn-primary.sm{height:34px;padding:0 16px;font-size:13px}
+.btn-ghost{background:#fff;border:1px solid var(--line);color:#555;height:36px;padding:0 16px;border-radius:2px}
+.btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
+.icon-btn{background:none;border:0;color:#999;padding:6px;display:inline-flex;align-items:center;justify-content:center;border-radius:2px}
+.icon-btn:hover{color:var(--text)}
+
+/* ---------- layout ---------- */
+.topbar{height:56px;background:#fff;border-bottom:1px solid var(--line-l);display:flex;align-items:center;padding:0 20px;gap:16px;position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;color:var(--blue);font-size:19px;font-weight:500}
+.topbar .spacer{flex:1}
+.user-email{color:#666;font-size:13px}
+.layout{display:flex}
+.sidebar{width:210px;flex:none;background:#fff;border-right:1px solid var(--line-l);min-height:calc(100vh - 56px);padding-top:10px;position:sticky;top:56px;align-self:flex-start}
+.sidebar a{display:flex;align-items:center;gap:14px;padding:13px 22px;color:#666;text-decoration:none;text-transform:uppercase;font-size:13px;letter-spacing:.03em;border-left:3px solid transparent}
+.sidebar a:hover{color:var(--blue)}
+.sidebar a.active{color:var(--blue);background:var(--blue-l);border-left-color:var(--blue)}
+main{flex:1;min-width:0;padding:28px 30px 60px}
+.view{max-width:1280px;margin:0 auto}
+h1.page{font-size:24px;font-weight:400;color:#555;margin:0}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+
+/* ---------- tracker bar ---------- */
+.tracker{background:#fff;box-shadow:var(--shadow);display:flex;align-items:center;padding:14px 16px 14px 20px;gap:0;flex-wrap:wrap;row-gap:10px}
+.tracker .desc{flex:1 1 260px;border:1px solid var(--line);border-radius:2px;height:44px;padding:0 14px;font-size:16px;min-width:0}
+.tracker .desc:focus{outline:none;border-color:var(--blue)}
+.vsep{border-left:1px dotted var(--line);height:38px;margin:0 14px;flex:none}
+.proj-btn{background:none;border:0;color:var(--blue);font-size:15px;display:inline-flex;align-items:center;gap:8px;padding:6px 8px;white-space:nowrap;max-width:280px;border-radius:2px}
+.proj-btn:hover{background:#f5f8fa}
+.proj-btn .pname{overflow:hidden;text-overflow:ellipsis}
+.proj-btn.muted{color:#aaa}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.clock{font-size:24px;font-weight:500;min-width:120px;text-align:center;font-variant-numeric:tabular-nums;padding:4px 6px;border-radius:2px}
+.clock.editable{cursor:pointer}
+.clock.editable:hover{background:#f2f6f8;color:var(--blue)}
+.start-pop{padding:14px 16px;width:280px}
+.start-pop .sp-lbl{color:#888;font-size:13px;margin-bottom:8px}
+.start-pop .sp-row{display:flex;gap:8px;margin-bottom:12px}
+.start-pop input{height:36px;border:1px solid var(--line);border-radius:2px;padding:0 8px}
+.start-pop input:focus{outline:none;border-color:var(--blue)}
+.start-pop .sp-time{width:72px;text-align:center}
+.start-pop .sp-date{flex:1;min-width:0}
+.tracker-right{display:flex;align-items:center;gap:14px}
+.mode-toggle{display:flex;flex-direction:column;gap:2px;margin-left:10px}
+.mode-toggle button{background:none;border:0;padding:2px;color:#bbb}
+.mode-toggle button.active{color:var(--blue)}
+.manual{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.manual input{border:1px solid var(--line);border-radius:2px;height:36px;padding:0 8px;background:#fff}
+.manual input:focus{outline:none;border-color:var(--blue)}
+.manual .mdur{font-size:18px;font-weight:500;min-width:90px;text-align:center;font-variant-numeric:tabular-nums}
+
+/* ---------- entries ---------- */
+.week-head{display:flex;justify-content:space-between;align-items:baseline;margin:34px 0 14px;flex-wrap:wrap;gap:8px}
+.week-head .t{font-size:17px}
+.total-lbl{color:var(--muted);font-size:13px}
+.total-val{font-size:22px;font-weight:500;margin-left:10px;font-variant-numeric:tabular-nums}
+.total-val.sm{font-size:19px}
+.day{background:#fff;box-shadow:var(--shadow);margin-bottom:22px}
+.day-head{background:var(--head);display:flex;justify-content:space-between;align-items:center;padding:10px 20px;color:#777}
+.entry{display:flex;align-items:center;min-height:60px;padding:6px 10px 6px 16px;border-top:1px solid var(--line-l);gap:4px;flex-wrap:wrap}
+.entry:first-of-type{border-top:0}
+.entry input{background:transparent;border:1px solid transparent;border-radius:2px}
+.entry input:hover{border-color:var(--line)}
+.entry input:focus{outline:none;border-color:var(--blue);background:#fff}
+.e-desc{flex:1 1 220px;min-width:140px;height:38px;padding:0 10px;font-size:15px}
+.e-times{display:flex;align-items:center;gap:2px;color:#999}
+.e-times input{width:62px;text-align:center;height:36px;padding:0 6px;font-size:15px;color:var(--text);font-variant-numeric:tabular-nums}
+.manual .tm{width:70px;text-align:center}
+.date-wrap{position:relative;display:inline-flex}
+.e-date{position:absolute;left:50%;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0!important;padding:0}
+.e-dur{width:104px;height:38px;text-align:center;font-weight:500;font-size:18px;font-variant-numeric:tabular-nums}
+.more{text-align:center;margin-top:10px}
+.empty{background:#fff;box-shadow:var(--shadow);padding:40px;text-align:center;color:#888;margin-top:30px}
+
+/* ---------- popovers ---------- */
+.popover{position:absolute;background:#fff;border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.13);z-index:100;border-radius:2px}
+.picker{width:290px}
+.picker .pk-search{width:calc(100% - 20px);margin:10px;height:36px;border:1px solid var(--line);border-radius:2px;padding:0 10px}
+.picker .pk-search:focus{outline:none;border-color:var(--blue)}
+.pk-list{max-height:280px;overflow:auto}
+.pk-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer}
+.pk-item:hover,.pk-item.sel{background:#f2f6f8}
+.pk-empty{padding:9px 16px;color:#999}
+.pk-new{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-top:1px solid var(--line-l);padding:12px 16px;color:var(--blue);text-align:left}
+.pk-new:hover{background:var(--blue-l)}
+.menu{min-width:160px;padding:6px 0}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 16px}
+.menu button:hover{background:#f2f6f8}
+.menu button.danger{color:var(--danger)}
+
+/* range picker */
+.range-pop{display:flex;width:520px;max-width:calc(100vw - 16px)}
+.presets{border-right:1px solid var(--line-l);padding:6px 0;min-width:190px}
+.presets button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 18px;color:#444}
+.presets button:hover{background:#f2f6f8}
+.presets button.sel{color:var(--blue);background:var(--blue-l)}
+.cal{flex:1;padding:12px 14px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-weight:500;text-transform:capitalize}
+.cal-head button{background:none;border:1px solid var(--line-l);width:30px;height:30px;border-radius:2px;color:#666}
+.cal-head button:hover{border-color:var(--blue);color:var(--blue)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-dow{text-align:center;font-size:12px;color:#999;padding:4px 0}
+.cal-d{background:none;border:0;height:34px;border-radius:2px;color:#333;font-size:13px}
+.cal-d:hover{background:#f2f6f8}
+.cal-d.out{color:#c4c4c4}
+.cal-d.today{font-weight:700}
+.cal-d.in{background:var(--blue-l)}
+.cal-d.sel{background:var(--blue);color:#fff}
+.cal-hint{font-size:12px;color:#999;margin-top:8px}
+
+/* ---------- reports ---------- */
+.range-ctl{display:flex;align-items:stretch;background:#fff;border:1px solid var(--line)}
+.range-btn{display:flex;align-items:center;gap:12px;background:none;border:0;padding:8px 18px;min-width:280px;text-align:left;color:#444}
+.range-btn .main{font-size:15px}
+.range-btn .sub{font-size:12px;color:#999}
+.range-ctl .nav{background:none;border:0;border-left:1px solid var(--line);width:44px;color:#777;font-size:18px}
+.range-ctl .nav:hover,.range-btn:hover{color:var(--blue)}
+.report{background:#fff;box-shadow:var(--shadow);transition:opacity .2s}
+.report.loading{opacity:.5}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);background:var(--head);padding:24px 10px;text-align:center}
+.summary .lbl{color:#888;font-size:15px;margin-bottom:6px}
+.summary .val{font-size:30px;font-weight:500;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 10px}
+.bar-wrap{position:relative;height:360px;padding:30px 24px 10px}
+.gran-note{font-size:12px;color:#999;padding:0 24px 12px;text-align:right}
+.bottom{display:grid;grid-template-columns:minmax(260px,420px) 1fr;gap:30px;align-items:center;border-top:1px solid var(--line-l);padding:30px 24px}
+.donut-wrap{position:relative;height:340px}
+.lg-row{display:grid;grid-template-columns:minmax(100px,1fr) 90px minmax(80px,2fr) 72px;gap:14px;align-items:center;padding:9px 0}
+.lg-name{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.lg-time{font-variant-numeric:tabular-nums;font-size:15px}
+.lg-bar{height:34px;background:#f2f6f8;display:block}
+.lg-bar span{display:block;height:100%}
+.lg-pct{color:#888;font-variant-numeric:tabular-nums;font-size:14px}
+.report-empty{padding:60px 20px;text-align:center;color:#888}
+
+.filter-bar{display:flex;align-items:center;background:#fff;box-shadow:var(--shadow);padding:6px 10px;margin-bottom:16px;gap:8px;flex-wrap:wrap}
+.filter-bar .spacer{flex:1}
+.filter-btn{background:none;border:0;padding:8px 12px;color:#555;font-size:15px;display:inline-flex;gap:6px;align-items:center;border-radius:2px}
+.filter-btn:hover{background:#f2f6f8}
+.filter-btn.on{color:var(--blue)}
+.filter-btn .caret{font-size:10px}
+.pdf-btn{display:inline-flex;align-items:center;gap:8px}
+.fp{width:300px}
+.fp .pk-search{width:calc(100% - 20px);margin:10px;height:36px;border:1px solid var(--line);border-radius:2px;padding:0 10px}
+.fp .pk-search:focus{outline:none;border-color:var(--blue)}
+.fp-list{max-height:340px;overflow:auto;padding:2px 0 6px}
+.fp-item{display:flex;align-items:center;gap:10px;padding:8px 16px;cursor:pointer;user-select:none}
+.fp-item:hover{background:#f2f6f8}
+.fp-item input{width:16px;height:16px;accent-color:var(--blue);margin:0;flex:none}
+.fp-sec{font-size:11px;letter-spacing:.08em;color:#999;padding:10px 16px 4px;text-transform:uppercase}
+.fp-sub{color:#999;font-size:12px;margin-left:4px}
+.admin-tag{font-size:11px;background:var(--blue-l);color:var(--blue-d);padding:2px 7px;border-radius:2px;margin-left:6px;text-transform:uppercase;letter-spacing:.04em}
+.fp-foot{border-top:1px solid var(--line-l);padding:10px 16px;display:flex;justify-content:space-between}
+
+/* ---------- projects ---------- */
+.ptable{width:100%;border-collapse:collapse;background:#fff;box-shadow:var(--shadow)}
+.ptable th{background:var(--head);text-align:left;font-weight:400;color:#777;padding:12px 20px;font-size:13px}
+.ptable td{padding:14px 20px;border-top:1px solid var(--line-l)}
+.ptable tr.archived td{opacity:.5}
+.ptable .pn{display:flex;align-items:center;gap:10px;font-size:15px}
+.ptable .acts{text-align:right;white-space:nowrap}
+.ptable .acts button{background:none;border:0;color:var(--blue);padding:4px 8px;font-size:13px}
+.ptable .acts button.danger{color:var(--danger)}
+.tag{font-size:11px;background:#eee;color:#777;padding:2px 6px;border-radius:2px;margin-left:6px}
+
+/* modal */
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}
+.modal{background:#fff;width:100%;max-width:440px;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.modal h3{margin:0;padding:18px 24px;font-weight:500;font-size:18px;border-bottom:1px solid var(--line-l)}
+.modal .body{padding:20px 24px}
+.modal .acts{display:flex;justify-content:flex-end;gap:10px;padding:14px 24px;border-top:1px solid var(--line-l)}
+.colors{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0;position:relative;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.sw.sel{box-shadow:0 0 0 2px var(--text)}
+.sw.custom{background:conic-gradient(#f44336,#ffeb3b,#4caf50,#03a9f4,#9c27b0,#f44336)}
+.sw.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+
+/* toasts */
+#toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:300;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:#333;color:#fff;padding:10px 18px;border-radius:2px;box-shadow:0 4px 12px rgba(0,0,0,.2);font-size:14px;max-width:90vw}
+.toast.err{background:var(--danger)}
+
+@media (max-width:860px){
+  .layout{flex-direction:column}
+  .sidebar{width:100%;min-height:0;position:static;display:flex;padding:0;border-right:0;border-bottom:1px solid var(--line-l);overflow-x:auto}
+  .sidebar a{border-left:0;border-bottom:3px solid transparent;padding:12px 16px}
+  .sidebar a.active{border-bottom-color:var(--blue)}
+  main{padding:18px 12px 60px}
+  .user-email{display:none}
+  .summary{grid-template-columns:1fr;gap:16px}
+  .bottom{grid-template-columns:1fr}
+  .range-btn{min-width:0}
+  .lg-row{grid-template-columns:1fr 80px 1fr 64px;gap:8px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Nastavenie Supabase (zobrazí sa, ak nie sú vyplnené kľúče v kóde) ===== -->
+<div id="screen-setup" class="center-screen" hidden>
+  <form class="auth-card" id="setup-form">
+    <h1><span class="icon-svg" data-icon="logo"></span>Flockify</h1>
+    <p>Prepoj aplikáciu so Supabase. Údaje nájdeš v Supabase: Project Settings &rarr; API.</p>
+    <label class="field">Project URL<input id="setup-url" placeholder="https://xxxx.supabase.co" required></label>
+    <label class="field">Anon / publishable key<input id="setup-key" placeholder="eyJ... alebo sb_publishable_..." required></label>
+    <div class="auth-actions"><button class="btn-primary" type="submit">Uložiť</button></div>
+  </form>
+</div>
+
+<!-- ===== Prihlásenie ===== -->
+<div id="screen-login" class="center-screen" hidden>
+  <form class="auth-card" id="login-form">
+    <h1><span class="icon-svg" data-icon="logo"></span>Flockify</h1>
+    <p>Prihlás sa, aby sa tvoje záznamy ukladali do tvojej Supabase databázy.</p>
+    <label class="field">E-mail<input id="login-email" type="email" autocomplete="email" required></label>
+    <label class="field">Heslo<input id="login-pass" type="password" autocomplete="current-password" required minlength="6"></label>
+    <div class="auth-actions">
+      <button class="btn-primary" type="submit">Prihlásiť</button>
+      <button class="btn-ghost" type="button" id="signup-btn">Vytvoriť účet</button>
+    </div>
+    <div class="auth-msg" id="login-msg"></div>
+    <button class="link" type="button" id="reset-conn" hidden>Zmeniť Supabase pripojenie</button>
+  </form>
+</div>
+
+<!-- ===== Aplikácia ===== -->
+<div id="screen-app" hidden>
+  <header class="topbar">
+    <div class="logo"><span class="icon-svg" data-icon="logo"></span>Flockify</div>
+    <div class="spacer"></div>
+    <span class="user-email" id="user-email"></span>
+    <button class="btn-ghost" id="logout-btn">Odhlásiť</button>
+  </header>
+  <div class="layout">
+    <nav class="sidebar">
+      <a href="#/timer" data-v="timer"><span class="icon-svg" data-icon="clock"></span>Časovač</a>
+      <a href="#/reports" data-v="reports"><span class="icon-svg" data-icon="chart"></span>Reporty</a>
+      <a href="#/projects" data-v="projects"><span class="icon-svg" data-icon="folder"></span>Projekty</a>
+    </nav>
+    <main>
+      <!-- Časovač -->
+      <section class="view" id="view-timer">
+        <div class="tracker">
+          <input class="desc" id="t-desc" placeholder="Na čom pracuješ?" autocomplete="off">
+          <span class="vsep" style="border:0;margin:0 6px"></span>
+          <button class="proj-btn" id="t-project"></button>
+          <span class="vsep"></span>
+          <div class="tracker-right" id="t-timer-mode">
+            <span class="clock" id="t-clock">00:00:00</span>
+            <button class="btn-primary" id="t-start">START</button>
+          </div>
+          <div class="manual" id="t-manual-mode" hidden>
+            <input class="tm" id="m-start" title="Začiatok" placeholder="09:00">
+            <span>-</span>
+            <input class="tm" id="m-end" title="Koniec" placeholder="10:00">
+            <input type="date" id="m-date" title="Dátum">
+            <span class="mdur" id="m-dur">00:00:00</span>
+            <button class="btn-primary" id="m-add">Pridať</button>
+          </div>
+          <div class="mode-toggle">
+            <button id="mode-timer" title="Režim časovača"><span class="icon-svg" data-icon="clock"></span></button>
+            <button id="mode-manual" title="Manuálne pridať čas"><span class="icon-svg" data-icon="list"></span></button>
+          </div>
+        </div>
+        <div id="entries"></div>
+      </section>
+
+      <!-- Reporty -->
+      <section class="view" id="view-reports" hidden>
+        <div class="page-head">
+          <h1 class="page">Reporty</h1>
+          <div class="range-ctl">
+            <button class="range-btn" id="r-range-btn">
+              <span class="icon-svg" data-icon="cal"></span>
+              <span><div class="main" id="r-range-main"></div><div class="sub" id="r-range-sub"></div></span>
+            </button>
+            <button class="nav" id="r-prev" title="Predchádzajúce obdobie">&lsaquo;</button>
+            <button class="nav" id="r-next" title="Nasledujúce obdobie">&rsaquo;</button>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <span class="total-lbl" style="margin-left:6px">Filter:</span>
+          <button class="filter-btn" id="r-user-filter" hidden>Používateľ <span class="caret">&#9660;</span></button>
+          <button class="filter-btn" id="r-proj-filter">Projekt <span class="caret">&#9660;</span></button>
+          <span class="spacer"></span>
+          <button class="btn-ghost pdf-btn" id="r-pdf"><span class="icon-svg" data-icon="download"></span>Stiahnuť PDF</button>
+        </div>
+        <div class="report" id="report">
+          <div class="summary">
+            <div><div class="lbl">Celkový čas</div><div class="val" id="s-total">00:00:00</div></div>
+            <div><div class="lbl">Top projekt</div><div class="val" id="s-top">--</div></div>
+            <div><div class="lbl">Priemer na aktívny deň</div><div class="val" id="s-avg">--</div></div>
+          </div>
+          <div id="r-content">
+            <div class="bar-wrap"><canvas id="r-bar"></canvas></div>
+            <div class="gran-note" id="r-gran"></div>
+            <div class="bottom">
+              <div class="donut-wrap"><canvas id="r-donut"></canvas></div>
+              <div id="r-legend"></div>
+            </div>
+          </div>
+          <div class="report-empty" id="r-empty" hidden>V tomto období nemáš žiadne záznamy.</div>
+        </div>
+      </section>
+
+      <!-- Projekty -->
+      <section class="view" id="view-projects" hidden>
+        <div class="page-head">
+          <h1 class="page">Projekty</h1>
+          <button class="btn-primary sm" id="new-project-btn">+ Nový projekt</button>
+        </div>
+        <div id="projects-box"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Modal projektu -->
+<div class="modal-back" id="modal" hidden>
+  <form class="modal" id="pm-form">
+    <h3 id="pm-title">Nový projekt</h3>
+    <div class="body">
+      <label class="field">Názov projektu<input id="pm-name" required maxlength="80"></label>
+      <div class="field" style="margin-bottom:0">Farba<div class="colors" id="pm-colors"></div></div>
+    </div>
+    <div class="acts">
+      <button type="button" class="btn-ghost" id="pm-cancel">Zrušiť</button>
+      <button type="submit" class="btn-primary sm">Uložiť</button>
+    </div>
+  </form>
+</div>
+
+<div id="toasts"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+/* =========================================================
+   KONFIGURÁCIA - sem vlož údaje zo Supabase
+   (Project Settings -> API). Ak to necháš prázdne,
+   aplikácia sa na ne opýta pri prvom otvorení.
+   ========================================================= */
+const SUPABASE_URL = 'https://kuknbjjdhkdfvuzufqqh.supabase.co/';
+const SUPABASE_KEY = 'sb_publishable_njPK9Hl-JSJ-lZrceJ89Ww_SWn23oS_';
+
+/* ---------- pomocné funkcie ---------- */
+const $ = s => document.querySelector(s);
+const store = {
+  get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } },
+  set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k) }catch(e){} }
+};
+const DAY_AB = ['Ne','Po','Ut','St','Št','Pi','So'];
+const MON_AB = ['jan','feb','mar','apr','máj','jún','júl','aug','sep','okt','nov','dec'];
+const MON_FULL = ['január','február','marec','apríl','máj','jún','júl','august','september','október','november','december'];
+const PALETTE = ['#03a9f4','#2196f3','#3f51b5','#673ab7','#9c27b0','#e91e63','#f44336','#ff5722','#ff9800','#ffc107','#cddc39','#8bc34a','#4caf50','#009688','#00bcd4','#607d8b','#795548','#9e9e9e'];
+const NOPROJ = '#b0bec5';
+
+const pad = n => String(n).padStart(2,'0');
+const sod = d => { const x = new Date(d); x.setHours(0,0,0,0); return x };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x };
+const sow = d => { const x = sod(d); return addDays(x, -((x.getDay()+6)%7)) };          // pondelok
+const dkey = d => { d = new Date(d); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()) };
+const fromKey = k => { const [y,m,dd] = k.split('-').map(Number); return new Date(y,m-1,dd) };
+const hm = d => { d = new Date(d); return pad(d.getHours())+':'+pad(d.getMinutes()) };
+const fmtDate = d => { d = new Date(d); return d.getDate()+'. '+(d.getMonth()+1)+'. '+d.getFullYear() };
+const daysBetween = (a,b) => Math.round((sod(b)-sod(a))/864e5);
+const entryMs = e => (e.end_time ? new Date(e.end_time) : new Date()) - new Date(e.start_time);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = x => (x*100).toLocaleString('sk-SK',{minimumFractionDigits:2,maximumFractionDigits:2})+' %';
+function fmtDur(ms){
+  ms = Math.max(0, Math.round(ms/1000));
+  return pad(Math.floor(ms/3600))+':'+pad(Math.floor(ms%3600/60))+':'+pad(ms%60);
+}
+function parseDur(str){
+  str = String(str).trim().replace(',', '.');
+  if(!str) return null;
+  if(str.includes(':')){
+    const p = str.split(':').map(Number);
+    if(p.some(isNaN) || p.length > 3) return null;
+    const [h,m=0,s=0] = p;
+    return ((h*60+m)*60+s)*1000;
+  }
+  const h = Number(str);
+  return isNaN(h) ? null : Math.round(h*3600)*1000;
+}
+function parseTime(s){
+  s = String(s).trim(); if(!s) return null;
+  let h, m;
+  const a = s.match(/^(\d{1,2})[:.,](\d{1,2})$/);
+  if(a){ h = +a[1]; m = +a[2] }
+  else if(/^\d{1,4}$/.test(s)){ if(s.length <= 2){ h = +s; m = 0 } else { h = +s.slice(0,-2); m = +s.slice(-2) } }
+  else return null;
+  if(h > 23 || m > 59) return null;
+  return pad(h)+':'+pad(m);
+}
+function combine(dateKey, time){
+  const d = fromKey(dateKey); const [h,m] = time.split(':').map(Number);
+  d.setHours(h,m,0,0); return d;
+}
+
+const ICON = {
+  logo:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5M12 2.5V5"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  list:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  folder:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 7v10M7 12h10"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  play:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M7 4l13 8-13 8z"/></svg>',
+  download:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  dots:'<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>'
+};
+document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = ICON[el.dataset.icon]);
+
+function toast(msg, err){
+  const t = document.createElement('div');
+  t.className = 'toast'+(err?' err':''); t.textContent = msg;
+  $('#toasts').append(t); setTimeout(() => t.remove(), 4000);
+}
+function fail(error){ console.error(error); toast(error?.message || String(error), true) }
+
+/* ---------- stav ---------- */
+let sb = null, busy = false, reportTok = 0;
+const state = { user:null, projects:[], entries:[], running:null, weeks:4, manual:false, draftProject:null, range:null, charts:{}, projTotals:null, reportRows:[], projFilter:new Set(), userFilter:new Set(), isAdmin:false, users:[], otherProjects:[] };
+
+/* ---------- štart aplikácie ---------- */
+function show(screen){ ['setup','login','app'].forEach(s => $('#screen-'+s).hidden = s !== screen) }
+
+function boot(){
+  const url = (SUPABASE_URL || store.get('tt_url') || '').trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
+  const key = SUPABASE_KEY || store.get('tt_key');
+  if(!url || !key){ show('setup'); return }
+  try{ sb = window.supabase.createClient(url, key) }
+  catch(e){ show('setup'); fail(e); return }
+  $('#reset-conn').hidden = !!SUPABASE_URL;
+  sb.auth.onAuthStateChange((ev, session) => setTimeout(() => onSession(session), 0));
+  sb.auth.getSession().then(({data}) => onSession(data.session));
+}
+
+async function onSession(session){
+  const u = session?.user || null;
+  if(u && state.user && u.id === state.user.id) return;
+  state.user = u;
+  if(!u){
+    Object.assign(state, {projects:[], entries:[], running:null, projTotals:null, isAdmin:false, users:[], otherProjects:[], reportRows:[]});
+    state.projFilter.clear(); state.userFilter.clear();
+    show('login'); return;
+  }
+  show('app');
+  state.isAdmin = false;
+  try{
+    const { data, error } = await sb.from('profiles').select('is_admin').eq('id', u.id).maybeSingle();
+    if(!error) state.isAdmin = !!(data && data.is_admin);
+  }catch(_){}
+  $('#user-email').innerHTML = esc(u.email || '') + (state.isAdmin ? '<span class="admin-tag">admin</span>' : '');
+  updFilterBtns();
+  await loadAll();
+  route();
+}
+
+$('#setup-form').onsubmit = ev => {
+  ev.preventDefault();
+  store.set('tt_url', $('#setup-url').value.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, ''));
+  store.set('tt_key', $('#setup-key').value.trim());
+  location.reload();
+};
+$('#reset-conn').onclick = () => { store.del('tt_url'); store.del('tt_key'); location.reload() };
+
+function loginMsg(t, ok){ const m = $('#login-msg'); m.textContent = t; m.classList.toggle('ok', !!ok) }
+function trErr(m){
+  if(/invalid login/i.test(m)) return 'Nesprávny e-mail alebo heslo.';
+  if(/not confirmed/i.test(m)) return 'E-mail ešte nie je potvrdený. Klikni na odkaz v e-maile.';
+  if(/already registered/i.test(m)) return 'Tento e-mail už má účet. Prihlás sa.';
+  return m;
+}
+$('#login-form').onsubmit = async ev => {
+  ev.preventDefault(); loginMsg('');
+  const { error } = await sb.auth.signInWithPassword({ email:$('#login-email').value.trim(), password:$('#login-pass').value });
+  if(error) loginMsg(trErr(error.message));
+};
+$('#signup-btn').onclick = async () => {
+  const email = $('#login-email').value.trim(), password = $('#login-pass').value;
+  if(!email || password.length < 6) return loginMsg('Zadaj e-mail a heslo (aspoň 6 znakov).');
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if(error) return loginMsg(trErr(error.message));
+  if(!data.session) loginMsg('Účet je vytvorený. Potvrď e-mail a potom sa prihlás.', true);
+};
+$('#logout-btn').onclick = () => sb.auth.signOut();
+
+/* ---------- načítanie dát ---------- */
+async function fetchAll(make){
+  const size = 1000; let out = [], page = 0;
+  for(;;){
+    const { data, error } = await make().range(page*size, page*size+size-1);
+    if(error) throw error;
+    out = out.concat(data);
+    if(data.length < size) return out;
+    page++;
+  }
+}
+async function loadProjects(){
+  const { data, error } = await sb.from('projects').select('*').eq('user_id', state.user.id).order('name');
+  if(error) throw error; state.projects = data;
+}
+async function loadEntries(){
+  const from = addDays(sow(new Date()), -7*(state.weeks-1));
+  state.entries = await fetchAll(() => sb.from('time_entries').select('*').eq('user_id', state.user.id)
+    .gte('start_time', from.toISOString()).not('end_time','is',null).order('start_time',{ascending:false}));
+}
+async function loadRunning(){
+  const { data, error } = await sb.from('time_entries').select('*').eq('user_id', state.user.id).is('end_time',null).order('start_time',{ascending:false}).limit(1);
+  if(error) throw error; state.running = data[0] || null;
+}
+async function loadAll(){
+  try{ await Promise.all([loadProjects(), loadEntries(), loadRunning()]) }catch(e){ fail(e) }
+  if(state.running) $('#t-desc').value = state.running.description || '';
+  renderTracker(); renderEntries();
+}
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden && state.user) loadRunning().then(() => {
+    if(document.activeElement !== $('#t-desc')) $('#t-desc').value = state.running ? (state.running.description||'') : $('#t-desc').value;
+    renderTracker();
+  }).catch(()=>{});
+});
+
+/* ---------- projekty: pomocné ---------- */
+const proj = id => state.projects.find(p => p.id === id) || state.otherProjects.find(p => p.id === id) || null;
+const userName = id => { const u = state.users.find(x => x.id === id); return u ? (u.full_name || u.email) : (id === state.user?.id ? (state.user.email || 'ja') : 'neznámy') };
+const projReportName = p => (state.isAdmin && p.user_id && p.user_id !== state.user.id) ? `${p.name} · ${userName(p.user_id)}` : p.name;
+const byName = (a,b) => a.name.localeCompare(b.name, 'sk');
+function projLabelHTML(id){
+  const p = proj(id);
+  if(!p) return `${ICON.plus}<span>Projekt</span>`;
+  return `<span class="dot" style="background:${esc(p.color)}"></span><span class="pname" style="color:${esc(p.color)}">${esc(p.name)}</span>`;
+}
+
+/* ---------- časovač ---------- */
+function renderTracker(){
+  const r = state.running;
+  const pid = r ? r.project_id : state.draftProject;
+  const pb = $('#t-project');
+  pb.innerHTML = projLabelHTML(pid);
+  const st = $('#t-start');
+  st.textContent = r ? 'Stop' : 'Start';
+  st.classList.toggle('stop', !!r);
+  $('#t-timer-mode').hidden = state.manual;
+  $('#t-manual-mode').hidden = !state.manual;
+  $('#mode-timer').classList.toggle('active', !state.manual);
+  $('#mode-manual').classList.toggle('active', state.manual);
+  $('#t-clock').classList.toggle('editable', !!r);
+  $('#t-clock').title = r ? 'Klikni a zmeň čas začiatku' : '';
+  tick();
+}
+function tick(){
+  const r = state.running;
+  const txt = r ? fmtDur(Date.now() - new Date(r.start_time)) : '00:00:00';
+  $('#t-clock').textContent = txt;
+  document.title = r ? txt+' · Flockify' : 'Flockify';
+}
+setInterval(tick, 1000);
+
+async function startTimer(desc, pid){
+  if(busy) return; busy = true;
+  try{
+    if(state.running) await stopTimer(true);
+    const { data, error } = await sb.from('time_entries')
+      .insert({ description:desc||'', project_id:pid||null, start_time:new Date().toISOString() }).select().single();
+    if(error) throw error;
+    state.running = data; state.draftProject = null;
+    $('#t-desc').value = data.description;
+    renderTracker();
+  }catch(e){ fail(e) }finally{ busy = false }
+}
+async function stopTimer(inner){
+  if(!inner){ if(busy) return; busy = true }
+  try{
+    const r = state.running; if(!r) return;
+    const { data, error } = await sb.from('time_entries')
+      .update({ end_time:new Date().toISOString(), description:$('#t-desc').value.trim() }).eq('id', r.id).select().single();
+    if(error) throw error;
+    state.running = null; state.draftProject = null;
+    state.entries.unshift(data); sortEntries();
+    $('#t-desc').value = '';
+    renderTracker(); renderEntries();
+  }catch(e){ fail(e) }finally{ if(!inner) busy = false }
+}
+async function saveRunningDesc(){
+  const r = state.running; if(!r) return;
+  const v = $('#t-desc').value.trim();
+  if(v === (r.description||'')) return;
+  r.description = v;
+  const { error } = await sb.from('time_entries').update({ description:v }).eq('id', r.id);
+  if(error) fail(error);
+}
+
+$('#t-start').onclick = () => state.running ? stopTimer() : startTimer($('#t-desc').value.trim(), state.draftProject);
+$('#t-desc').addEventListener('keydown', e => {
+  if(e.key !== 'Enter') return;
+  e.preventDefault();
+  if(state.manual) return $('#m-add').click();
+  if(state.running) saveRunningDesc(); else startTimer($('#t-desc').value.trim(), state.draftProject);
+});
+$('#t-desc').addEventListener('blur', () => { if(state.running) saveRunningDesc() });
+$('#t-project').onclick = e => openProjectPicker(e.currentTarget, state.running ? state.running.project_id : state.draftProject, async id => {
+  if(state.running){
+    state.running.project_id = id; renderTracker();
+    const { error } = await sb.from('time_entries').update({ project_id:id }).eq('id', state.running.id);
+    if(error) fail(error);
+  }else{ state.draftProject = id; renderTracker() }
+});
+
+/* zmena začiatku bežiaceho časovača */
+$('#t-clock').onclick = e => {
+  const r = state.running; if(!r) return;
+  const s = new Date(r.start_time);
+  const el = document.createElement('div');
+  el.className = 'popover start-pop';
+  el.innerHTML = `<div class="sp-lbl">Začiatok bežiaceho časovača</div>
+    <div class="sp-row"><input class="sp-time" value="${hm(s)}" placeholder="09:00"><input type="date" class="sp-date" value="${dkey(s)}"></div>
+    <button class="btn-primary sm sp-save">Uložiť</button>`;
+  const save = async () => {
+    const v = parseTime(el.querySelector('.sp-time').value), d = el.querySelector('.sp-date').value;
+    if(!v || !d) return toast('Neplatný čas. Použi napr. 9:30.', true);
+    const ns = combine(d, v);
+    if(ns > new Date()) return toast('Začiatok nemôže byť v budúcnosti.', true);
+    closePop();
+    const old = r.start_time;
+    r.start_time = ns.toISOString(); tick();
+    const { error } = await sb.from('time_entries').update({ start_time:r.start_time }).eq('id', r.id);
+    if(error){ r.start_time = old; tick(); fail(error) }
+  };
+  el.querySelector('.sp-save').onclick = save;
+  el.querySelectorAll('input').forEach(i => i.addEventListener('keydown', ev => { if(ev.key === 'Enter') save() }));
+  if(popAt(e.currentTarget, el)){ const i = el.querySelector('.sp-time'); i.focus(); i.select() }
+};
+
+/* manuálny režim */
+function setManual(on){
+  if(on && state.running) return toast('Najprv zastav bežiaci časovač.', true);
+  state.manual = on;
+  if(on){
+    const now = new Date();
+    $('#m-date').value = dkey(now);
+    $('#m-end').value = hm(now);
+    $('#m-start').value = hm(new Date(now - 36e5));
+    updManualDur();
+  }
+  renderTracker();
+}
+$('#mode-timer').onclick = () => setManual(false);
+$('#mode-manual').onclick = () => setManual(true);
+function updManualDur(){
+  const d = $('#m-date').value, s = parseTime($('#m-start').value), e = parseTime($('#m-end').value);
+  if(!d || !s || !e) return $('#m-dur').textContent = '00:00:00';
+  const a = combine(d,s); let b = combine(d,e); if(b <= a) b = addDays(b,1);
+  $('#m-dur').textContent = fmtDur(b - a);
+}
+['#m-date','#m-start','#m-end'].forEach(s => $(s).addEventListener('input', updManualDur));
+['#m-start','#m-end'].forEach(s => $(s).addEventListener('blur', () => { const v = parseTime($(s).value); if(v) $(s).value = v }));
+$('#m-add').onclick = async () => {
+  const d = $('#m-date').value, s = parseTime($('#m-start').value), e = parseTime($('#m-end').value);
+  if(!d || !s || !e) return toast('Vyplň dátum, začiatok aj koniec (napr. 9:00).', true);
+  const start = combine(d,s); let end = combine(d,e); if(end <= start) end = addDays(end,1);
+  const { data, error } = await sb.from('time_entries').insert({
+    description:$('#t-desc').value.trim(), project_id:state.draftProject,
+    start_time:start.toISOString(), end_time:end.toISOString()
+  }).select().single();
+  if(error) return fail(error);
+  if(new Date(data.start_time) >= addDays(sow(new Date()), -7*(state.weeks-1))){ state.entries.push(data); sortEntries() }
+  $('#t-desc').value = ''; state.draftProject = null;
+  renderTracker(); renderEntries(); toast('Záznam pridaný.');
+};
+
+/* ---------- zoznam záznamov ---------- */
+function sortEntries(){ state.entries.sort((a,b) => new Date(b.start_time) - new Date(a.start_time)) }
+function dayLabel(k){
+  const t = dkey(new Date());
+  if(k === t) return 'Dnes';
+  if(k === dkey(addDays(new Date(),-1))) return 'Včera';
+  const d = fromKey(k);
+  return `${DAY_AB[d.getDay()]}, ${d.getDate()}. ${MON_AB[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ' '+d.getFullYear() : ''}`;
+}
+function weekLabel(k){
+  const cur = dkey(sow(new Date()));
+  if(k === cur) return 'Tento týždeň';
+  if(k === dkey(addDays(sow(new Date()),-7))) return 'Minulý týždeň';
+  const a = fromKey(k), b = addDays(a,6);
+  return `${a.getDate()}. ${a.getMonth()+1}. - ${b.getDate()}. ${b.getMonth()+1}. ${b.getFullYear()}`;
+}
+function entryHTML(e){
+  return `<div class="entry" data-id="${e.id}">
+    <input class="e-desc" value="${esc(e.description)}" placeholder="Pridať popis">
+    <button class="proj-btn e-proj ${e.project_id ? '' : 'muted'}">${projLabelHTML(e.project_id)}</button>
+    <span class="vsep"></span>
+    <span class="e-times"><input class="e-start" value="${hm(e.start_time)}" title="Začiatok"><span>-</span><input class="e-end" value="${hm(e.end_time)}" title="Koniec"></span>
+    <span class="date-wrap"><button class="icon-btn e-cal" title="${fmtDate(e.start_time)} (zmeniť dátum)">${ICON.cal}</button><input type="date" class="e-date" value="${dkey(e.start_time)}" tabindex="-1"></span>
+    <span class="vsep"></span>
+    <input class="e-dur" value="${fmtDur(entryMs(e))}" title="Trvanie (napr. 1:30 alebo 1,5)">
+    <button class="icon-btn e-play" title="Pokračovať v tejto úlohe">${ICON.play}</button>
+    <button class="icon-btn e-menu" title="Viac">${ICON.dots}</button>
+  </div>`;
+}
+function renderEntries(){
+  const box = $('#entries');
+  const a = document.activeElement;
+  let keep = null;
+  if(a && a.closest && a.closest('.entry') && box.contains(a)) keep = { id:a.closest('.entry').dataset.id, cls:a.classList[0] };
+
+  const weeks = new Map();
+  for(const e of state.entries){
+    const wk = dkey(sow(e.start_time)), dk = dkey(e.start_time);
+    if(!weeks.has(wk)) weeks.set(wk, new Map());
+    const days = weeks.get(wk);
+    if(!days.has(dk)) days.set(dk, []);
+    days.get(dk).push(e);
+  }
+  let html = '';
+  if(!state.entries.length) html += `<div class="empty">Zatiaľ tu nie sú žiadne záznamy. Napíš, na čom pracuješ, vyber projekt a klikni START.</div>`;
+  for(const [wk, days] of weeks){
+    let wTotal = 0;
+    for(const list of days.values()) for(const e of list) wTotal += entryMs(e);
+    html += `<div class="week-head"><span class="t">${weekLabel(wk)}</span><span><span class="total-lbl">Spolu za týždeň:</span><span class="total-val">${fmtDur(wTotal)}</span></span></div>`;
+    for(const [dk, list] of days){
+      const dt = list.reduce((s,e) => s + entryMs(e), 0);
+      html += `<div class="day"><div class="day-head"><span>${dayLabel(dk)}</span><span><span class="total-lbl">Spolu:</span><span class="total-val sm">${fmtDur(dt)}</span></span></div>${list.map(entryHTML).join('')}</div>`;
+    }
+  }
+  html += `<div class="more"><button class="btn-ghost" id="load-more">Načítať staršie záznamy</button></div>`;
+  box.innerHTML = html;
+  if(keep){ const el = box.querySelector(`.entry[data-id="${keep.id}"] .${keep.cls}`); if(el) el.focus() }
+}
+
+async function patchEntry(e, patch){
+  const old = { ...e };
+  Object.assign(e, patch); sortEntries();
+  setTimeout(renderEntries, 0);
+  const { error } = await sb.from('time_entries').update(patch).eq('id', e.id);
+  if(error){ Object.assign(e, old); sortEntries(); renderEntries(); fail(error) }
+}
+const findEntry = row => state.entries.find(x => x.id === row.dataset.id);
+
+$('#entries').addEventListener('keydown', ev => { if(ev.key === 'Enter' && ev.target.matches('.entry input')) ev.target.blur() });
+$('#entries').addEventListener('focusout', ev => {
+  const t = ev.target, row = t.closest && t.closest('.entry'); if(!row) return;
+  const e = findEntry(row); if(!e) return;
+  if(t.classList.contains('e-desc')){
+    const v = t.value.trim();
+    if(v !== (e.description||'')) patchEntry(e, { description:v });
+  }else if(t.classList.contains('e-start')){
+    const v = parseTime(t.value);
+    if(!v){ if(t.value.trim()) toast('Neplatný čas. Použi napr. 9:30.', true); t.value = hm(e.start_time); return }
+    t.value = v;
+    if(v === hm(e.start_time)) return;
+    const ns = new Date(e.start_time); const [h,m] = v.split(':').map(Number); ns.setHours(h,m,0,0);
+    if(ns >= new Date(e.end_time)){ toast('Začiatok musí byť pred koncom.', true); t.value = hm(e.start_time); return }
+    patchEntry(e, { start_time:ns.toISOString() });
+  }else if(t.classList.contains('e-end')){
+    const v = parseTime(t.value);
+    if(!v){ if(t.value.trim()) toast('Neplatný čas. Použi napr. 17:45.', true); t.value = hm(e.end_time); return }
+    t.value = v;
+    if(v === hm(e.end_time)) return;
+    const s = new Date(e.start_time); let ne = new Date(s); const [h,m] = v.split(':').map(Number); ne.setHours(h,m,0,0);
+    if(ne <= s) ne = addDays(ne,1);          // prechod cez polnoc
+    patchEntry(e, { end_time:ne.toISOString() });
+  }else if(t.classList.contains('e-dur')){
+    if(t.value === fmtDur(entryMs(e))) return;
+    const ms = parseDur(t.value);
+    if(ms == null || ms < 0){ toast('Neplatný čas. Použi napr. 1:30 alebo 1,5.', true); t.value = fmtDur(entryMs(e)); return }
+    patchEntry(e, { end_time:new Date(new Date(e.start_time).getTime() + ms).toISOString() });
+  }
+});
+$('#entries').addEventListener('change', ev => {
+  const t = ev.target; if(!t.classList.contains('e-date') || !t.value) return;
+  const e = findEntry(t.closest('.entry')); if(!e || t.value === dkey(e.start_time)) return;
+  const s = new Date(e.start_time), nd = fromKey(t.value);
+  nd.setHours(s.getHours(), s.getMinutes(), s.getSeconds(), 0);
+  const delta = nd - s;
+  patchEntry(e, { start_time:nd.toISOString(), end_time:new Date(new Date(e.end_time).getTime() + delta).toISOString() });
+});
+$('#entries').addEventListener('click', async ev => {
+  if(ev.target.closest('#load-more')){
+    const b = ev.target.closest('#load-more'); b.textContent = 'Načítavam...';
+    state.weeks += 4;
+    try{ await loadEntries() }catch(e){ fail(e) }
+    renderEntries(); return;
+  }
+  const row = ev.target.closest('.entry'), btn = ev.target.closest('button');
+  if(!row || !btn) return;
+  const e = findEntry(row); if(!e) return;
+  if(btn.classList.contains('e-proj')) openProjectPicker(btn, e.project_id, id => patchEntry(e, { project_id:id }));
+  else if(btn.classList.contains('e-cal')){ const inp = row.querySelector('.e-date'); try{ inp.showPicker() }catch(_){ inp.focus() } }
+  else if(btn.classList.contains('e-play')) startTimer(e.description, e.project_id);
+  else if(btn.classList.contains('e-menu')) openMenu(btn, [
+    { label:'Duplikovať', fn:() => duplicateEntry(e) },
+    { label:'Zmazať', danger:true, fn:() => deleteEntry(e) }
+  ]);
+});
+async function duplicateEntry(e){
+  const { data, error } = await sb.from('time_entries').insert({
+    description:e.description, project_id:e.project_id, start_time:e.start_time, end_time:e.end_time
+  }).select().single();
+  if(error) return fail(error);
+  state.entries.push(data); sortEntries(); renderEntries();
+}
+async function deleteEntry(e){
+  if(!confirm('Naozaj zmazať tento záznam?')) return;
+  const { error } = await sb.from('time_entries').delete().eq('id', e.id);
+  if(error) return fail(error);
+  state.entries = state.entries.filter(x => x.id !== e.id); renderEntries();
+}
+
+/* ---------- popovery ---------- */
+let openPop = null;
+function closePop(){ if(openPop){ openPop.remove(); openPop = null } }
+function popAt(anchor, el){
+  if(openPop && openPop._anchor === anchor){ closePop(); return false }
+  closePop();
+  el._anchor = anchor;
+  document.body.append(el);
+  const r = anchor.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+  let left = r.left + window.scrollX;
+  if(left + el.offsetWidth > window.scrollX + vw - 8) left = window.scrollX + vw - el.offsetWidth - 8;
+  el.style.left = Math.max(8, left) + 'px';
+  el.style.top = (r.bottom + window.scrollY + 4) + 'px';
+  openPop = el; return true;
+}
+document.addEventListener('mousedown', ev => {
+  if(openPop && !openPop.contains(ev.target) && !(openPop._anchor && openPop._anchor.contains(ev.target))) closePop();
+});
+document.addEventListener('keydown', ev => { if(ev.key === 'Escape'){ closePop(); closeModal() } });
+
+function openProjectPicker(anchor, currentId, onPick){
+  const el = document.createElement('div');
+  el.className = 'popover picker';
+  el.innerHTML = `<input class="pk-search" placeholder="Hľadať projekt..."><div class="pk-list"></div><button class="pk-new">${ICON.plus}Vytvoriť nový projekt</button>`;
+  const list = el.querySelector('.pk-list'), search = el.querySelector('.pk-search');
+  let items = [];
+  const draw = q => {
+    items = state.projects.filter(p => !p.archived && p.name.toLowerCase().includes(q.toLowerCase()));
+    list.innerHTML =
+      (q ? '' : `<div class="pk-item ${!currentId?'sel':''}" data-id=""><span class="dot" style="background:${NOPROJ}"></span><span style="color:#888">Bez projektu</span></div>`) +
+      items.map(p => `<div class="pk-item ${p.id===currentId?'sel':''}" data-id="${p.id}"><span class="dot" style="background:${esc(p.color)}"></span><span style="color:${esc(p.color)}">${esc(p.name)}</span></div>`).join('') +
+      (q && !items.length ? `<div class="pk-empty">Nič sa nenašlo. Enter vytvorí projekt „${esc(q)}“.</div>` : '');
+  };
+  draw('');
+  search.oninput = () => draw(search.value);
+  search.onkeydown = ev => {
+    if(ev.key !== 'Enter') return;
+    ev.preventDefault();
+    if(items.length){ closePop(); onPick(items[0].id) }
+    else if(search.value.trim()){ const q = search.value.trim(); closePop(); openProjectModal(null, q, p => onPick(p.id)) }
+  };
+  list.onclick = ev => { const it = ev.target.closest('.pk-item'); if(!it) return; closePop(); onPick(it.dataset.id || null) };
+  el.querySelector('.pk-new').onclick = () => { const q = search.value.trim(); closePop(); openProjectModal(null, q, p => onPick(p.id)) };
+  if(popAt(anchor, el)) search.focus();
+}
+function openMenu(anchor, items){
+  const el = document.createElement('div');
+  el.className = 'popover menu';
+  el.innerHTML = items.map((it,i) => `<button data-i="${i}" class="${it.danger?'danger':''}">${it.label}</button>`).join('');
+  el.onclick = ev => { const b = ev.target.closest('button'); if(!b) return; closePop(); items[b.dataset.i].fn() };
+  popAt(anchor, el);
+}
+
+/* ---------- modal projektu ---------- */
+let modalCb = null, modalEditId = null, modalColor = PALETTE[0];
+function drawColorPicker(box, current, onChange){
+  const isCustom = !PALETTE.includes(current);
+  box.innerHTML = PALETTE.map(c => `<button type="button" class="sw ${c===current?'sel':''}" data-c="${c}" style="background:${c}" title="${c}"></button>`).join('') +
+    `<label class="sw custom ${isCustom?'sel':''}" title="Vlastná farba" ${isCustom?`style="background:${esc(current)}"`:''}><input type="color" value="${esc(current)}"></label>`;
+  box.onclick = ev => {
+    const b = ev.target.closest('.sw[data-c]'); if(!b) return;
+    box.querySelectorAll('.sw').forEach(s => s.classList.remove('sel'));
+    b.classList.add('sel'); onChange(b.dataset.c);
+  };
+  const ci = box.querySelector('input[type=color]');
+  ci.oninput = () => {
+    box.querySelectorAll('.sw').forEach(s => s.classList.remove('sel'));
+    ci.parentElement.classList.add('sel'); ci.parentElement.style.background = ci.value; onChange(ci.value);
+  };
+}
+function openProjectModal(p, name, cb){
+  modalEditId = p ? p.id : null; modalCb = cb || null;
+  $('#pm-title').textContent = p ? 'Upraviť projekt' : 'Nový projekt';
+  $('#pm-name').value = p ? p.name : (name || '');
+  modalColor = p ? p.color : PALETTE[state.projects.length % PALETTE.length];
+  drawColorPicker($('#pm-colors'), modalColor, c => modalColor = c);
+  $('#modal').hidden = false;
+  setTimeout(() => $('#pm-name').focus(), 0);
+}
+function closeModal(){ $('#modal').hidden = true; modalCb = null }
+$('#pm-cancel').onclick = closeModal;
+$('#modal').addEventListener('mousedown', ev => { if(ev.target.id === 'modal') closeModal() });
+$('#pm-form').onsubmit = async ev => {
+  ev.preventDefault();
+  const name = $('#pm-name').value.trim();
+  if(!name) return;
+  try{
+    let data, error;
+    if(modalEditId){
+      ({ data, error } = await sb.from('projects').update({ name, color:modalColor }).eq('id', modalEditId).select().single());
+      if(error) throw error;
+      state.projects = state.projects.map(x => x.id === data.id ? data : x);
+    }else{
+      ({ data, error } = await sb.from('projects').insert({ name, color:modalColor }).select().single());
+      if(error) throw error;
+      state.projects.push(data);
+    }
+    state.projects.sort(byName);
+    const cb = modalCb; closeModal();
+    renderTracker(); renderEntries();
+    if(!$('#view-projects').hidden) renderProjects();
+    if(cb) cb(data);
+  }catch(e){ fail(e) }
+};
+
+/* ---------- stránka Projekty ---------- */
+$('#new-project-btn').onclick = () => openProjectModal(null, '');
+async function showProjects(){
+  renderProjects();
+  try{
+    const rows = await fetchAll(() => sb.from('time_entries').select('project_id,start_time,end_time').eq('user_id', state.user.id).not('end_time','is',null).order('start_time'));
+    const t = {};
+    for(const r of rows) if(r.project_id) t[r.project_id] = (t[r.project_id]||0) + entryMs(r);
+    state.projTotals = t; renderProjects();
+  }catch(e){ fail(e) }
+}
+function renderProjects(){
+  const t = state.projTotals, box = $('#projects-box');
+  if(!state.projects.length){
+    box.innerHTML = `<div class="empty">Zatiaľ nemáš žiadne projekty. Klikni na „+ Nový projekt“ a vyber mu farbu.</div>`; return;
+  }
+  const list = [...state.projects.filter(p => !p.archived), ...state.projects.filter(p => p.archived)];
+  box.innerHTML = `<table class="ptable"><thead><tr><th>Projekt</th><th>Odpracovaný čas (celkovo)</th><th></th></tr></thead><tbody>` +
+    list.map(p => `<tr class="${p.archived?'archived':''}" data-id="${p.id}">
+      <td><span class="pn"><span class="dot" style="background:${esc(p.color)};width:12px;height:12px"></span>${esc(p.name)}${p.archived?'<span class="tag">archivovaný</span>':''}</span></td>
+      <td>${t ? fmtDur(t[p.id]||0) : '...'}</td>
+      <td class="acts"><button data-a="edit">Upraviť</button><button data-a="arch">${p.archived?'Obnoviť':'Archivovať'}</button><button data-a="del" class="danger">Zmazať</button></td>
+    </tr>`).join('') + `</tbody></table>`;
+}
+$('#projects-box').addEventListener('click', async ev => {
+  const b = ev.target.closest('button[data-a]'); if(!b) return;
+  const p = proj(b.closest('tr').dataset.id); if(!p) return;
+  if(b.dataset.a === 'edit') return openProjectModal(p);
+  if(b.dataset.a === 'arch'){
+    const { error } = await sb.from('projects').update({ archived:!p.archived }).eq('id', p.id);
+    if(error) return fail(error);
+    p.archived = !p.archived; renderProjects(); return;
+  }
+  if(b.dataset.a === 'del'){
+    if(!confirm(`Zmazať projekt „${p.name}“? Záznamy ostanú, len budú bez projektu.`)) return;
+    const { error } = await sb.from('projects').delete().eq('id', p.id);
+    if(error) return fail(error);
+    state.projects = state.projects.filter(x => x.id !== p.id);
+    state.entries.forEach(e => { if(e.project_id === p.id) e.project_id = null });
+    if(state.running && state.running.project_id === p.id) state.running.project_id = null;
+    if(state.draftProject === p.id) state.draftProject = null;
+    renderProjects(); renderTracker(); renderEntries();
+  }
+});
+
+/* ---------- Reporty: časové obdobie ---------- */
+const PRESETS = [
+  ['today','Dnes'], ['yesterday','Včera'], ['thisWeek','Tento týždeň'], ['lastWeek','Minulý týždeň'],
+  ['last7','Posledných 7 dní'], ['thisMonth','Tento mesiac'], ['lastMonth','Minulý mesiac'], ['last30','Posledných 30 dní'],
+  ['thisYear','Tento rok (YTD)'], ['lastYear','Minulý rok'], ['last12m','Posledných 12 mesiacov']
+];
+const PRESET_LABEL = Object.fromEntries(PRESETS);
+function presetRange(id){
+  const t = sod(new Date()), y = t.getFullYear(), m = t.getMonth();
+  let from, to, kind;
+  switch(id){
+    case 'today':     from = to = t; kind = 'day'; break;
+    case 'yesterday': from = to = addDays(t,-1); kind = 'day'; break;
+    case 'thisWeek':  from = sow(t); to = addDays(from,6); kind = 'week'; break;
+    case 'lastWeek':  from = addDays(sow(t),-7); to = addDays(from,6); kind = 'week'; break;
+    case 'last7':     from = addDays(t,-6); to = t; kind = 'span'; break;
+    case 'thisMonth': from = new Date(y,m,1); to = new Date(y,m+1,0); kind = 'month'; break;
+    case 'lastMonth': from = new Date(y,m-1,1); to = new Date(y,m,0); kind = 'month'; break;
+    case 'last30':    from = addDays(t,-29); to = t; kind = 'span'; break;
+    case 'thisYear':  from = new Date(y,0,1); to = t; kind = 'ytd'; break;
+    case 'lastYear':  from = new Date(y-1,0,1); to = new Date(y-1,11,31); kind = 'year'; break;
+    case 'last12m':   from = addDays(new Date(y-1,m,t.getDate()),1); to = t; kind = 'ytd'; break;
+  }
+  return { from, to, kind, preset:id };
+}
+function shiftRange(r, dir){
+  let from, to;
+  if(r.kind === 'month'){ from = new Date(r.from.getFullYear(), r.from.getMonth()+dir, 1); to = new Date(from.getFullYear(), from.getMonth()+1, 0) }
+  else if(r.kind === 'year'){ from = new Date(r.from.getFullYear()+dir,0,1); to = new Date(r.from.getFullYear()+dir,11,31) }
+  else if(r.kind === 'ytd'){ from = new Date(r.from); from.setFullYear(from.getFullYear()+dir); to = new Date(r.to); to.setFullYear(to.getFullYear()+dir) }
+  else { const len = daysBetween(r.from, r.to)+1; from = addDays(r.from, dir*len); to = addDays(r.to, dir*len) }
+  return { from, to, kind:r.kind, preset:null };
+}
+function rangeLabel(r){
+  const span = daysBetween(r.from, r.to) === 0 ? fmtDate(r.from) : `${fmtDate(r.from)} - ${fmtDate(r.to)}`;
+  if(r.preset) return { main:PRESET_LABEL[r.preset], sub:span };
+  if(r.kind === 'month') return { main:MON_FULL[r.from.getMonth()]+' '+r.from.getFullYear(), sub:span };
+  if(r.kind === 'year') return { main:String(r.from.getFullYear()), sub:span };
+  return { main:span, sub:'' };
+}
+function setRange(r){ state.range = r; store.set('tt_range', r.preset || ''); loadReport() }
+$('#r-prev').onclick = () => setRange(shiftRange(state.range, -1));
+$('#r-next').onclick = () => setRange(shiftRange(state.range, 1));
+$('#r-range-btn').onclick = e => openRangePicker(e.currentTarget);
+
+function openRangePicker(anchor){
+  const el = document.createElement('div');
+  el.className = 'popover range-pop';
+  let view = new Date(state.range.to.getFullYear(), state.range.to.getMonth(), 1);
+  let pFrom = sod(state.range.from), pTo = sod(state.range.to), picking = false;
+  const drawCal = () => {
+    const first = new Date(view.getFullYear(), view.getMonth(), 1), start = sow(first), today = dkey(new Date());
+    let h = `<div class="cal-head"><button data-nav="-1">&lsaquo;</button><span>${MON_FULL[view.getMonth()]} ${view.getFullYear()}</span><button data-nav="1">&rsaquo;</button></div><div class="cal-grid">` +
+      ['Po','Ut','St','Št','Pi','So','Ne'].map(d => `<span class="cal-dow">${d}</span>`).join('');
+    for(let i = 0; i < 42; i++){
+      const d = addDays(start, i), k = dkey(d);
+      const sel = k === dkey(pFrom) || (pTo && k === dkey(pTo));
+      const inR = pTo && d > pFrom && d < pTo;
+      h += `<button class="cal-d ${d.getMonth()!==view.getMonth()?'out':''} ${sel?'sel':''} ${inR?'in':''} ${k===today?'today':''}" data-d="${k}">${d.getDate()}</button>`;
+    }
+    h += `</div><div class="cal-hint">${picking ? 'Teraz klikni na koncový deň.' : 'Klikni na začiatok a potom na koniec obdobia.'}</div>`;
+    el.querySelector('.cal').innerHTML = h;
+  };
+  el.innerHTML = `<div class="presets">${PRESETS.map(([id,l]) => `<button data-p="${id}" class="${state.range.preset===id?'sel':''}">${l}</button>`).join('')}</div><div class="cal"></div>`;
+  drawCal();
+  el.onclick = ev => {
+    const p = ev.target.closest('[data-p]');
+    if(p){ closePop(); setRange(presetRange(p.dataset.p)); return }
+    const nav = ev.target.closest('[data-nav]');
+    if(nav){ view = new Date(view.getFullYear(), view.getMonth() + Number(nav.dataset.nav), 1); drawCal(); return }
+    const dBtn = ev.target.closest('[data-d]');
+    if(dBtn){
+      const d = fromKey(dBtn.dataset.d);
+      if(!picking){ pFrom = d; pTo = null; picking = true; drawCal() }
+      else{
+        if(d < pFrom){ pTo = pFrom; pFrom = d } else pTo = d;
+        picking = false; closePop();
+        setRange({ from:pFrom, to:pTo, kind:'span', preset:null });
+      }
+    }
+  };
+  popAt(anchor, el);
+}
+
+/* ---------- Reporty: grafy ---------- */
+Chart.defaults.font.family = 'Roboto, system-ui, sans-serif';
+Chart.defaults.color = '#888';
+
+async function loadReport(){
+  if(!state.range) state.range = presetRange(store.get('tt_range') || 'thisMonth');
+  const r = state.range, lab = rangeLabel(r);
+  $('#r-range-main').textContent = lab.main;
+  $('#r-range-sub').textContent = lab.sub;
+  const tok = ++reportTok;
+  $('#report').classList.add('loading');
+  try{
+    const rowsP = fetchAll(() => sb.from('time_entries').select('id,user_id,project_id,description,start_time,end_time')
+      .gte('start_time', sod(r.from).toISOString()).lt('start_time', addDays(sod(r.to),1).toISOString()).order('start_time'));
+    if(state.isAdmin){
+      const [us, ps] = await Promise.all([
+        sb.from('profiles').select('id,email,full_name').order('email'),
+        fetchAll(() => sb.from('projects').select('*').neq('user_id', state.user.id).order('name'))
+      ]);
+      if(us.error) throw us.error;
+      state.users = us.data || []; state.otherProjects = ps;
+    }
+    const rows = await rowsP;
+    if(tok !== reportTok) return;
+    state.reportRows = rows;
+    renderReport();
+  }catch(e){ fail(e) }
+  finally{ if(tok === reportTok) $('#report').classList.remove('loading') }
+}
+
+const DESC_PALETTE = ['#1de9b6','#e91e63','#00897b','#ef5350','#9c27b0','#7e57c2','#43a047','#fb8c00','#ec407a','#26a69a','#ab47bc','#ffca28','#5c6bc0','#8bc34a','#f06292','#00acc1','#8d6e63','#d4e157'];
+
+/* filtre v reportoch */
+function filteredRows(){
+  const f = state.projFilter, u = state.userFilter;
+  return state.reportRows.filter(r => (!f.size || f.has(r.project_id || '')) && (!u.size || u.has(r.user_id)));
+}
+function updFilterBtns(){
+  const setBtn = (b, label, n) => { b.classList.toggle('on', n > 0); b.innerHTML = `${label}${n ? ` (${n})` : ''} <span class="caret">&#9660;</span>` };
+  setBtn($('#r-proj-filter'), 'Projekt', state.projFilter.size);
+  setBtn($('#r-user-filter'), 'Používateľ', state.userFilter.size);
+  $('#r-user-filter').hidden = !state.isAdmin;
+}
+function openCheckFilter(anchor, cfg){
+  const el = document.createElement('div');
+  el.className = 'popover fp';
+  el.innerHTML = `<input class="pk-search" placeholder="${cfg.placeholder}"><div class="fp-list"></div>
+    <div class="fp-foot"><button class="link" data-act="clear">Zrušiť filter</button><button class="link" data-act="close">Hotovo</button></div>`;
+  const list = el.querySelector('.fp-list'), search = el.querySelector('.pk-search'), set = cfg.set;
+  const item = it => `<label class="fp-item"><input type="checkbox" data-id="${esc(it.id)}" ${set.has(it.id)?'checked':''}>${it.color ? `<span class="dot" style="background:${esc(it.color)}"></span>` : ''}<span>${esc(it.name)}${it.sub ? `<span class="fp-sub">${esc(it.sub)}</span>` : ''}</span></label>`;
+  const draw = () => {
+    const q = search.value.trim().toLowerCase(), items = cfg.items();
+    const vis = items.filter(it => (it.name + ' ' + (it.sub || '')).toLowerCase().includes(q));
+    let h = '', sec = null;
+    if(!q){
+      const allOn = items.length && items.every(it => set.has(it.id));
+      h += `<label class="fp-item"><input type="checkbox" data-all="1" ${allOn?'checked':''}><span>Vybrať všetko</span></label>`;
+    }
+    for(const it of vis){
+      if(it.section && it.section !== sec){ sec = it.section; h += `<div class="fp-sec">${esc(sec)}</div>` }
+      h += item(it);
+    }
+    if(q && !vis.length) h += `<div class="pk-empty">Nič sa nenašlo</div>`;
+    list.innerHTML = h;
+  };
+  const changed = () => { draw(); updFilterBtns(); renderReport() };
+  draw();
+  search.oninput = draw;
+  el.addEventListener('change', ev => {
+    const cb = ev.target; if(cb.type !== 'checkbox') return;
+    if(cb.dataset.all){ if(cb.checked) cfg.items().forEach(it => set.add(it.id)); else set.clear() }
+    else if(cb.checked) set.add(cb.dataset.id); else set.delete(cb.dataset.id);
+    changed();
+  });
+  el.querySelector('.fp-foot').onclick = ev => {
+    const act = ev.target.dataset.act;
+    if(act === 'clear'){ set.clear(); changed() }
+    if(act === 'close') closePop();
+  };
+  if(popAt(anchor, el)) search.focus();
+}
+$('#r-proj-filter').onclick = e => openCheckFilter(e.currentTarget, {
+  placeholder:'Hľadať projekty...', set:state.projFilter,
+  items:() => {
+    const own = state.projects.slice().sort(byName);
+    const others = state.otherProjects.slice().sort((a,b) => userName(a.user_id).localeCompare(userName(b.user_id), 'sk') || byName(a,b));
+    return [
+      { id:'', name:'Bez projektu', color:NOPROJ },
+      ...own.filter(p => !p.archived).map(p => ({ id:p.id, name:p.name, color:p.color, section:state.isAdmin ? 'Moje projekty' : 'Aktívne' })),
+      ...own.filter(p => p.archived).map(p => ({ id:p.id, name:p.name, color:p.color, section:'Archivované' })),
+      ...(state.isAdmin ? others.map(p => ({ id:p.id, name:p.name, color:p.color, sub:userName(p.user_id), section:'Projekty ostatných' })) : [])
+    ];
+  }
+});
+$('#r-user-filter').onclick = e => openCheckFilter(e.currentTarget, {
+  placeholder:'Hľadať používateľov...', set:state.userFilter,
+  items:() => state.users.slice()
+    .sort((a,b) => (a.full_name || a.email || '').localeCompare(b.full_name || b.email || '', 'sk'))
+    .map(u => ({ id:u.id, name:(u.full_name || u.email || '?') + (u.id === state.user.id ? ' (ja)' : ''), sub:u.full_name ? u.email : '', section:'Používatelia' }))
+});
+
+/* výpočty reportu */
+function computeReport(rows){
+  const r = state.range, nDays = daysBetween(r.from, r.to) + 1;
+  const gran = nDays <= 62 ? 'day' : nDays <= 190 ? 'week' : 'month';
+  const buckets = [];
+  if(gran === 'day'){
+    for(let i = 0; i < nDays; i++){ const d = addDays(r.from, i); buckets.push({ key:dkey(d), label:`${DAY_AB[d.getDay()]}, ${d.getDate()}. ${MON_AB[d.getMonth()]}` }) }
+  }else if(gran === 'week'){
+    for(let d = sow(r.from); d <= r.to; d = addDays(d,7)){ const e = addDays(d,6); buckets.push({ key:dkey(d), label:`${d.getDate()}. ${d.getMonth()+1}. - ${e.getDate()}. ${e.getMonth()+1}.` }) }
+  }else{
+    for(let d = new Date(r.from.getFullYear(), r.from.getMonth(), 1); d <= r.to; d = new Date(d.getFullYear(), d.getMonth()+1, 1))
+      buckets.push({ key:d.getFullYear()+'-'+pad(d.getMonth()+1), label:`${MON_AB[d.getMonth()]} ${d.getFullYear()}` });
+  }
+  const bkey = s => { const d = new Date(s); return gran === 'day' ? dkey(d) : gran === 'week' ? dkey(sow(d)) : d.getFullYear()+'-'+pad(d.getMonth()+1) };
+  const idx = new Map(buckets.map((b,i) => [b.key, i]));
+
+  const byProj = new Map(), descMap = new Map(); let total = 0; const activeDays = new Set();
+  for(const e of rows){
+    const ms = entryMs(e); if(ms <= 0) continue;
+    const pid = e.project_id || '';
+    const dn = (e.description || '').trim() || '(bez popisu)';
+    if(!byProj.has(pid)) byProj.set(pid, { ms:0, per:new Array(buckets.length).fill(0), d:new Map() });
+    const o = byProj.get(pid); o.ms += ms;
+    o.d.set(dn, (o.d.get(dn) || 0) + ms);
+    const i = idx.get(bkey(e.start_time)); if(i != null) o.per[i] += ms;
+    descMap.set(dn, (descMap.get(dn) || 0) + ms);
+    total += ms; activeDays.add(dkey(e.start_time));
+  }
+  const projs = [...byProj.entries()].map(([pid,o]) => {
+    const p = proj(pid);
+    return { pid, name:p ? projReportName(p) : 'Bez projektu', color:p ? p.color : NOPROJ, ms:o.ms, per:o.per,
+      descs:[...o.d.entries()].map(([name,ms]) => ({ name, ms })).sort((a,b) => b.ms - a.ms) };
+  }).sort((a,b) => b.ms - a.ms);
+  const descs = [...descMap.entries()].map(([name,ms]) => ({ name, ms })).sort((a,b) => b.ms - a.ms)
+    .map((d,i) => ({ ...d, color:DESC_PALETTE[i % DESC_PALETTE.length] }));
+  return { gran, buckets, projs, descs, total, activeDays:activeDays.size };
+}
+
+/* konfigurácie grafov (pre web aj PDF) */
+function barConfig(R, pdf){
+  const fs = pdf ? 10 : 12;
+  return {
+    type:'bar',
+    data:{ labels:R.buckets.map(b => b.label),
+      datasets:R.projs.map(p => ({ label:p.name, data:p.per.map(ms => ms/36e5), backgroundColor:p.color, stack:'s', borderWidth:0, maxBarThickness:56 })) },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:{ duration:300 },
+      interaction:{ mode:'index', intersect:true },
+      plugins:{ legend:{ display:false },
+        tooltip:{ filter:i => i.raw > 0,
+          callbacks:{ label:c => ` ${c.dataset.label}: ${fmtDur(c.raw*36e5)}`,
+                      footer:items => 'Spolu: ' + fmtDur(items.reduce((s,i) => s + i.raw, 0)*36e5) } } },
+      scales:{
+        x:{ stacked:true, grid:{ display:false },
+            ticks:{ maxRotation:45, minRotation:R.buckets.length > 8 ? 45 : 0, autoSkip:!(pdf && R.buckets.length <= 35), color:'#666', font:{ size:fs } } },
+        y:{ stacked:true, beginAtZero:true, grid:{ color:'#dfe5ea' }, border:{ display:false, dash:[2,3] },
+            ticks:{ callback:v => Number(v).toFixed(1)+'h', font:{ size:fs } } }
+      }
+    }
+  };
+}
+function donutConfig(items, total, pdf){
+  const centerText = { id:'centerText', afterDraw(ch){
+    const { ctx, chartArea:a } = ch; ctx.save();
+    ctx.font = `${pdf ? 400 : 500} ${pdf ? 24 : 22}px Roboto, sans-serif`; ctx.fillStyle = '#333'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(fmtDur(total), (a.left+a.right)/2, (a.top+a.bottom)/2); ctx.restore();
+  }};
+  return {
+    type:'doughnut',
+    data:{ labels:items.map(p => p.name), datasets:[{ data:items.map(p => p.ms), backgroundColor:items.map(p => p.color), borderColor:'#fff', borderWidth:pdf ? 1.5 : 2 }] },
+    options:{ cutout:pdf ? '60%' : '50%', responsive:true, maintainAspectRatio:false, animation:{ duration:300 },
+      plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:c => ` ${c.label}: ${fmtDur(c.raw)} (${pct(c.raw/total)})` } } } },
+    plugins:[centerText]
+  };
+}
+
+function renderReport(){
+  const R = computeReport(filteredRows());
+  $('#s-total').textContent = fmtDur(R.total);
+  const top = R.projs[0];
+  $('#s-top').innerHTML = top ? `<span style="color:${esc(top.color)}">${esc(top.name)}</span>` : '--';
+  $('#s-avg').textContent = R.activeDays ? fmtDur(R.total / R.activeDays) : '--';
+
+  Object.values(state.charts).forEach(c => c.destroy()); state.charts = {};
+  const empty = !R.projs.length;
+  $('#r-content').hidden = empty; $('#r-empty').hidden = !empty;
+  $('#r-empty').textContent = (state.projFilter.size || state.userFilter.size) ? 'Pre zvolené projekty v tomto období nemáš žiadne záznamy.' : 'V tomto období nemáš žiadne záznamy.';
+  if(empty) return;
+
+  $('#r-gran').textContent = R.gran === 'day' ? '' : R.gran === 'week' ? 'Pri dlhšom období sú stĺpce zoskupené po týždňoch.' : 'Pri dlhšom období sú stĺpce zoskupené po mesiacoch.';
+  state.charts.bar = new Chart($('#r-bar'), barConfig(R, false));
+  state.charts.donut = new Chart($('#r-donut'), donutConfig(R.projs, R.total, false));
+  $('#r-legend').innerHTML = R.projs.map(p => `<div class="lg-row">
+    <span class="lg-name" title="${esc(p.name)}">${esc(p.name)}</span>
+    <span class="lg-time">${fmtDur(p.ms)}</span>
+    <span class="lg-bar"><span style="width:${(p.ms/R.total*100).toFixed(2)}%;background:${esc(p.color)}"></span></span>
+    <span class="lg-pct">${pct(p.ms/R.total)}</span></div>`).join('');
+}
+
+/* ---------- export do PDF ---------- */
+const PDFMAKE_URL = 'https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js';
+const PDFFONTS_URL = 'https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js';
+let pdfLibLoading = null;
+function loadScript(src){
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src;
+    s.onload = res; s.onerror = () => rej(new Error('Nepodarilo sa načítať knižnicu na PDF. Skontroluj internet.'));
+    document.head.append(s);
+  });
+}
+function ensurePdfLib(){
+  if(window.pdfMake && window.pdfMake.vfs) return Promise.resolve();
+  if(!pdfLibLoading) pdfLibLoading = loadScript(PDFMAKE_URL).then(() => loadScript(PDFFONTS_URL)).catch(e => { pdfLibLoading = null; throw e });
+  return pdfLibLoading;
+}
+function chartImage(config, w, h, dpr){
+  const holder = document.createElement('div');
+  holder.style.cssText = `position:fixed;left:-20000px;top:0;width:${w}px;height:${h}px`;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h; c.style.width = w+'px'; c.style.height = h+'px';
+  holder.append(c); document.body.append(holder);
+  config.options = { ...config.options, responsive:false, animation:false, devicePixelRatio:dpr };
+  const ch = new Chart(c, config);
+  const url = ch.toBase64Image('image/png');
+  ch.destroy(); holder.remove();
+  return url;
+}
+function buildPdfDoc(R){
+  const r = state.range;
+  const d2 = d => pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
+  const GRAY = '#8a8a8a', LINE = '#d9d9d9', W = 515;
+  const logoSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="9" fill="#03a9f4"/><g fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"><circle cx="20" cy="22.5" r="10"/><path d="M20 17.5v5l3.5 3.5M16 8h8M20 8v4"/></g></svg>';
+
+  const barImg = chartImage(barConfig(R, true), 820, 270, 2);
+  const pDonut = chartImage(donutConfig(R.projs, R.total, true), 300, 300, 3);
+  const dDonut = chartImage(donutConfig(R.descs, R.total, true), 300, 300, 3);
+
+  const lineLayout = {
+    hLineWidth:i => i === 0 ? 0 : 0.6, vLineWidth:() => 0, hLineColor:() => LINE,
+    paddingTop:() => 6, paddingBottom:() => 5, paddingLeft:i => i === 0 ? 0 : 4, paddingRight:() => 2
+  };
+  const dot = c => ({ canvas:[{ type:'ellipse', x:3, y:5.5, r1:2.3, r2:2.3, color:c }] });
+  const listTable = items => ({
+    table:{ widths:[8,'*',50,42], body:items.map(it => [
+      dot(it.color), { text:it.name, fontSize:8.5 },
+      { text:fmtDur(it.ms), alignment:'right', fontSize:8.5 },
+      { text:pct(it.ms / R.total), alignment:'right', color:GRAY, fontSize:8 }
+    ]) },
+    layout:lineLayout
+  });
+  const section = (title, donut, items) => [
+    { text:title, fontSize:12, margin:[0,18,0,5] },
+    { canvas:[{ type:'line', x1:0, y1:0, x2:W, y2:0, lineWidth:0.8, lineColor:'#9e9e9e' }], margin:[0,0,0,12] },
+    { columns:[ { image:donut, width:135 }, { width:'*', stack:[ listTable(items) ] } ], columnGap:26 }
+  ];
+
+  const detail = [[ { text:'Projekt / Popis', color:GRAY, fontSize:8 }, { text:'Trvanie', color:GRAY, fontSize:8, alignment:'right' } ]];
+  for(const p of R.projs){
+    detail.push([ { text:p.name, fontSize:9.5 }, { text:fmtDur(p.ms), alignment:'right', fontSize:9.5 } ]);
+    for(const d of p.descs) detail.push([ { text:d.name, color:'#6b6b6b', fontSize:8.5, margin:[18,0,0,0] }, { text:fmtDur(d.ms), alignment:'right', color:'#6b6b6b', fontSize:8.5 } ]);
+  }
+
+  const head = [
+    { text:'Súhrnný report', fontSize:19 },
+    { text:`${d2(r.from)} - ${d2(r.to)}`, color:'#777', fontSize:9.5, margin:[0,7,0,0] },
+    { text:[ { text:'Celkom: ', color:'#777' }, { text:fmtDur(R.total), fontSize:12.5 } ], fontSize:9.5, margin:[0,9,0,0] }
+  ];
+  if(state.projFilter.size){
+    const names = [...state.projFilter].map(id => { const p = id ? proj(id) : null; return id ? (p ? projReportName(p) : '?') : 'Bez projektu' });
+    head.push({ text:[ { text:'Projekty: ', color:'#777' }, names.join(', ') ], fontSize:8.5, margin:[0,5,0,0] });
+  }
+  if(state.userFilter.size){
+    head.push({ text:[ { text:'Používatelia: ', color:'#777' }, [...state.userFilter].map(userName).join(', ') ], fontSize:8.5, margin:[0,5,0,0] });
+  }
+
+  return {
+    pageSize:'A4', pageMargins:[40,40,40,50],
+    info:{ title:`Súhrnný report ${d2(r.from)} - ${d2(r.to)}`, creator:'Flockify' },
+    defaultStyle:{ font:'Roboto', fontSize:9, color:'#333' },
+    footer:(cur, cnt) => ({
+      text:[ { text:(state.user?.email || '') + '     Vytvorené vo Flockify     ', color:'#555' }, { text:`${cur} / ${cnt}`, color:'#555' } ],
+      alignment:'right', fontSize:7.5, margin:[40,18,40,0]
+    }),
+    content:[
+      { columns:[
+        { width:'*', stack:head },
+        { width:'auto', columns:[ { svg:logoSvg, width:30, height:30 }, { text:'Flockify', width:'auto', fontSize:23, bold:true, color:'#222', margin:[8,0,0,0] } ] }
+      ] },
+      { image:barImg, width:W, margin:[0,20,0,0] },
+      ...section('Projekt', pDonut, R.projs),
+      ...section('Popis', dDonut, R.descs),
+      { table:{ headerRows:1, widths:['*',80], dontBreakRows:true, body:detail },
+        layout:{ ...lineLayout, paddingTop:() => 8, paddingBottom:() => 7 }, margin:[0,30,0,0] }
+    ]
+  };
+}
+async function exportPdf(){
+  const rows = filteredRows();
+  if(!rows.length) return toast('V zvolenom období nie je čo exportovať.', true);
+  const btn = $('#r-pdf'), old = btn.innerHTML;
+  btn.disabled = true; btn.textContent = 'Pripravujem PDF...';
+  try{
+    await ensurePdfLib();
+    const R = computeReport(rows);
+    const r = state.range;
+    window.pdfMake.createPdf(buildPdfDoc(R)).download(`Flockify_report_${dkey(r.from)}_${dkey(r.to)}.pdf`);
+  }catch(e){ fail(e) }
+  finally{ btn.disabled = false; btn.innerHTML = old }
+}
+$('#r-pdf').onclick = exportPdf;
+
+/* ---------- navigácia ---------- */
+function route(){
+  const v = location.hash.replace('#/','') || 'timer';
+  const view = ['timer','reports','projects'].includes(v) ? v : 'timer';
+  document.querySelectorAll('.view').forEach(el => el.hidden = el.id !== 'view-'+view);
+  document.querySelectorAll('.sidebar a').forEach(a => a.classList.toggle('active', a.dataset.v === view));
+  closePop();
+  if(view === 'reports') loadReport();
+  if(view === 'projects') showProjects();
+}
+window.addEventListener('hashchange', () => { if(state.user) route() });
+
+boot();
+</script>
+</body>
+</html>
